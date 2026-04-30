@@ -2,30 +2,22 @@ services:
   # Backend FastAPI Service
   - type: web
     name: github-analytics-backend
-    env: python
+    runtime: python
     buildCommand: pip install -r backend/requirements.txt
     startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: github-analytics-db
-          property: connectionString
       - key: GITHUB_TOKEN
-        sync: false # Set this in Render Dashboard
+        sync: false
 
-  # Frontend React Service
-  - type: static
+  # Frontend React/Vite Service
+  - type: web
     name: github-analytics-frontend
-    env: static
+    runtime: node
     buildCommand: cd frontend && npm install && npm run build
-    staticPublishPath: frontend/dist
+    startCommand: npx serve -s frontend/dist -l $PORT
     envVars:
       - key: VITE_API_URL
-        fromStack:
-          service: github-analytics-backend
+        fromService:
+          type: web
+          name: github-analytics-backend
           property: url
-
-# Managed PostgreSQL Database
-databases:
-  - name: github-analytics-db
-    plan: free
